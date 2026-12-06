@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monte Carlo Lab — Interactive Dashboard for Radiation Transport Students</title>
+<meta name="author" content="Dr. Florencia Renteria del Toro">
+<meta name="description" content="Interactive Monte Carlo teaching dashboard: pi estimation, convergence, inverse-transform and rejection sampling, Klein–Nishina, slab random walks, variance reduction and calculators.">
+<style>
+:root{
+  --ink:#0E1A2B;--ink2:#17263B;--paper:#F5F3EC;--card:#FCFBF7;--line:#D9D4C7;
+  --amber:#F0A33A;--amber-dk:#A8620A;--teal:#2F8F9D;--body:#44505F;--ok:#1E7A46;--bad:#B3261E;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Inter,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.5}
+header{background:var(--ink);color:var(--paper);padding:20px 24px 0}
+header .top{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;max-width:1280px;margin:0 auto}
+header h1{margin:0;font-size:26px;letter-spacing:-.3px}
+header .sub{color:#C3CFDC;font-size:14px}
+nav{display:flex;flex-wrap:wrap;gap:4px;max-width:1280px;margin:16px auto 0}
+nav button{background:transparent;border:0;color:#C3CFDC;padding:10px 14px;font:600 14px var(--sans);cursor:pointer;border-bottom:3px solid transparent}
+nav button:hover{color:var(--paper)}
+nav button[aria-selected="true"]{color:var(--paper);border-bottom-color:var(--amber)}
+main{max-width:1280px;margin:0 auto;padding:24px}
+section.tab{display:none}
+section.tab.active{display:block}
+h2{font-size:24px;margin:0 0 4px}
+h3{font-size:17px;margin:0 0 10px}
+p.lede{color:var(--body);margin:0 0 20px;max-width:900px}
+.grid{display:grid;grid-template-columns:320px 1fr;gap:20px;align-items:start}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+@media (max-width:980px){.grid,.grid2,.grid3{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-top:5px solid var(--ink);border-radius:6px;padding:18px}
+.card.hot{border-top-color:var(--amber)}
+.card.teal{border-top-color:var(--teal)}
+label{display:block;font-size:13px;font-weight:600;color:var(--body);margin:10px 0 4px}
+input[type=number],input[type=text],select,textarea{width:100%;padding:8px 10px;border:1px solid #BDB6A6;border-radius:4px;font:15px var(--mono);background:#fff;color:var(--ink)}
+textarea{min-height:110px;resize:vertical}
+input[type=range]{width:100%}
+.row{display:flex;gap:10px}
+.row>div{flex:1}
+button.run{margin-top:14px;width:100%;background:var(--ink);color:var(--paper);border:0;border-radius:4px;padding:10px;font:600 15px var(--sans);cursor:pointer}
+button.run:hover{background:#22364F}
+button.run.alt{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+.kpi .k{font-size:13px;font-weight:600;color:var(--body)}
+.kpi .v{font:600 22px var(--mono);margin-top:2px;word-break:break-all}
+.kpi .s{font-size:12px;color:var(--body)}
+canvas{width:100%;display:block;background:#fff;border:1px solid var(--line);border-radius:6px}
+.note{font-size:13px;color:var(--body);margin-top:8px}
+.eq{font-family:var(--mono);background:#fff;border-left:4px solid var(--amber);padding:8px 12px;margin:8px 0;font-size:14px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{background:var(--ink);color:var(--paper);text-align:left;padding:6px 10px;font-weight:600}
+td{padding:5px 10px;border-bottom:1px solid var(--line);font-family:var(--mono)}
+.check{margin-top:10px;padding:10px 12px;border-radius:4px;font-size:14px;display:none}
+.check.ok{display:block;background:#E3F2E8;color:var(--ok);border:1px solid #9FD0B1}
+.check.bad{display:block;background:#FBE6E4;color:var(--bad);border:1px solid #EBB0AA}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;background:#EFE9DA;color:var(--amber-dk)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--body);margin-top:6px}
+.legend i{display:inline-block;width:18px;height:4px;vertical-align:middle;margin-right:6px;border-radius:2px}
+a{color:var(--amber-dk)}
+.gl-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px}
+.gl{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--teal);border-radius:6px;padding:14px 16px}
+.gl h3{margin:0 0 2px;font-size:17px}
+.gl .cat{font-size:12px;font-weight:600;color:var(--amber-dk)}
+.gl p{margin:6px 0 0;font-size:14.5px;color:var(--body)}
+.gl .eq{font-size:13.5px;margin:8px 0 0}
+.gl a.try{display:inline-block;margin-top:8px;font-size:13px;font-weight:600;cursor:pointer}
+#gl-az a{cursor:pointer;font-weight:600;text-decoration:none;padding:2px 4px}
+mark{background:#FBE3B8;color:inherit;padding:0 1px}
+footer{max-width:1280px;margin:0 auto;padding:8px 24px 40px;font-size:13px;color:var(--body)}
+.cardlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.cardlist .card{cursor:pointer}
+.cardlist .card:hover{border-top-color:var(--amber)}
+.busy{opacity:.6;pointer-events:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Monte Carlo Lab</h1>
+    <span class="sub">An interactive dashboard for learning Monte Carlo methods in radiation transport · by Dr. Florencia Renteria del Toro</span>
+  </div>
+  <nav role="tablist" id="nav">
+    <button role="tab" data-tab="home" aria-selected="true">Overview</button>
+    <button role="tab" data-tab="pi">π &amp; convergence</button>
+    <button role="tab" data-tab="sampling">Sampling lab</button>
+    <button role="tab" data-tab="walk">Slab random walk</button>
+    <button role="tab" data-tab="vr">Variance reduction</button>
+    <button role="tab" data-tab="calc">Calculators &amp; checks</button>
+    <button role="tab" data-tab="glossary">Glossary</button>
+  </nav>
+</header>
+
+<main>
+<!-- ================= OVERVIEW ================= -->
+<section class="tab active" id="tab-home">
+  <h2>Welcome</h2>
+  <p class="lede">Each module runs a real Monte Carlo calculation in your browser. Every run uses a seeded random-number generator, so the same seed always gives the same answer. Change one parameter at a time, predict the result first, then run and check.</p>
+  <div class="cardlist">
+    <div class="card hot" data-go="pi"><h3>1 · π &amp; convergence</h3><p class="note">Estimate π by throwing points. See the error fall as 1/√N on a log–log plot, and compare several seeds.</p></div>
+    <div class="card" data-go="sampling"><h3>2 · Sampling lab</h3><p class="note">Inverse-transform sampling of photon free paths (s = −ln ξ / μ) and rejection sampling of the Klein–Nishina angular distribution.</p></div>
+    <div class="card" data-go="walk"><h3>3 · Slab random walk</h3><p class="note">Follow photons through a scattering and absorbing slab: transmission, reflection, absorption and build-up, with drawn tracks.</p></div>
+    <div class="card" data-go="vr"><h3>4 · Variance reduction</h3><p class="note">Deep-penetration problem: analog against importance sampling, with the exact variance curve and figure of merit.</p></div>
+    <div class="card teal" data-go="calc"><h3>5 · Calculators &amp; checks</h3><p class="note">Attenuation, half-value layer, Compton kinematics, histories needed for a target error, and analysis of your own scores. Check your hand calculations.</p></div>
+    <div class="card" data-go="glossary"><h3>6 · Glossary</h3><p class="note">Searchable definitions of the common Monte Carlo and radiation-transport terms, with formulas and links to the module that shows each one.</p></div>
+  </div>
+  <div class="card" style="margin-top:20px">
+    <h3>The three equations behind everything here</h3>
+    <div class="eq">Estimator:  Î = (1/N) Σ f(xᵢ)        Standard error:  s/√N        Relative error:  R = (s/√N) / Î</div>
+    <div class="eq">Free path (inverse transform):  s = −ln(1 − ξ) / μ,  ξ ~ U(0,1)</div>
+    <div class="eq">Figure of merit:  FOM = 1 / (R² · T)      (T = computing time)</div>
+    <p class="note">Random numbers come from xoshiro128** seeded through SplitMix32, which is fine for teaching. Production codes such as Geant4 and GATE use their own generators. Units: lengths in cm, μ in cm⁻¹, energies in keV unless stated.</p>
+  </div>
+</section>
+
+<!-- ================= PI ================= -->
+<section class="tab" id="tab-pi">
+  <h2>π &amp; convergence</h2>
+  <p class="lede">Draw (x, y) uniformly in the unit square. The fraction landing inside the quarter circle tends to π/4. One trial is a Bernoulli variable, so σ(π̂) = 4·√(p(1−p)/N) with p = π/4, which is about 1.642/√N.</p>
+  <div class="grid">
+    <div class="card hot">
+      <h3>Parameters</h3>
+      <label for="pi-n">Number of points N</label>
+      <select id="pi-n"><option>1000</option><option>10000</option><option selected>100000</option><option>1000000</option><option>5000000</option></select>
+      <div class="row">
+        <div><label for="pi-seed">Seed</label><input type="number" id="pi-seed" value="7"></div>
+        <div><label for="pi-runs">Independent runs</label><input type="number" id="pi-runs" value="5" min="1" max="20"></div>
+      </div>
+      <button class="run" id="pi-go">Run simulation</button>
+      <p class="note">Each run uses seed, seed+1, … so the runs are independent.</p>
+      <h3 style="margin-top:16px">Predict first</h3>
+      <p class="note">If you multiply N by 100, by what factor should the error shrink? Write your answer down, then run and check it on the plot.</p>
+    </div>
+    <div>
+      <div class="kpis" id="pi-kpis"></div>
+      <div class="grid2">
+        <div><canvas id="pi-scatter" height="420"></canvas><p class="note">The first 4,000 points of run 1. Amber points are inside the circle, teal points are outside.</p></div>
+        <div><canvas id="pi-conv" height="420"></canvas>
+          <div class="legend"><span><i style="background:#2F8F9D"></i>|π̂ − π| for each run</span><span><i style="background:#A8620A"></i>theory σ = 1.642/√N</span></div></div>
+      </div>
+      <div class="card" style="margin-top:16px"><h3>Results by run</h3><div id="pi-table"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SAMPLING ================= -->
+<section class="tab" id="tab-sampling">
+  <h2>Sampling lab</h2>
+  <p class="lede">Two ways to turn uniform random numbers into physics. Inverse transform works when you can invert the cumulative distribution (free paths). Rejection works when you can only evaluate and bound the density (Klein–Nishina scattering angle).</p>
+  <div class="grid">
+    <div class="card hot">
+      <h3>A · Free path (inverse transform)</h3>
+      <div class="row">
+        <div><label for="fp-mu">μ (cm⁻¹)</label><input type="number" id="fp-mu" value="0.2" step="0.01" min="0.001"></div>
+        <div><label for="fp-L">Slab L (cm)</label><input type="number" id="fp-L" value="10" step="0.5" min="0"></div>
+      </div>
+      <div class="row">
+        <div><label for="fp-n">N</label><input type="number" id="fp-n" value="100000" min="10" max="5000000"></div>
+        <div><label for="fp-seed">Seed</label><input type="number" id="fp-seed" value="2026"></div>
+      </div>
+      <button class="run" id="fp-go">Sample free paths</button>
+      <div class="eq">s = −ln(1 − ξ) / μ</div>
+    </div>
+    <div>
+      <div class="kpis" id="fp-kpis"></div>
+      <div class="grid2">
+        <div><canvas id="fp-hist" height="380"></canvas>
+          <div class="legend"><span><i style="background:#2F8F9D"></i>sampled histogram (density)</span><span><i style="background:#A8620A"></i>μ e^(−μs)</span></div></div>
+        <div class="card"><h3>Check by hand</h3><p class="note">These are the first eight random numbers ξ. Compute s yourself, then compare.</p><div id="fp-table"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid" style="margin-top:28px">
+    <div class="card teal">
+      <h3>B · Klein–Nishina (rejection)</h3>
+      <div class="row">
+        <div><label for="kn-E">Photon energy E (keV)</label><input type="number" id="kn-E" value="662" min="1" step="1"></div>
+        <div><label for="kn-n">N accepted</label><input type="number" id="kn-n" value="200000" min="100" max="2000000"></div>
+      </div>
+      <label for="kn-seed">Seed</label><input type="number" id="kn-seed" value="11">
+      <button class="run" id="kn-go">Sample scattering angles</button>
+      <div class="eq">f(μ) = P²(P + 1/P − 1 + μ²),  P = 1 / [1 + k(1 − μ)],  k = E / 511 keV</div>
+      <p class="note">μ = cos θ. The envelope is M = 2 for every energy (at μ = 1, P = 1). Propose μ = 2ξ₁ − 1 and accept it if 2ξ₂ ≤ f(μ). Try 10 keV and then 10,000 keV: the efficiency changes, and scattering moves forward.</p>
+    </div>
+    <div>
+      <div class="kpis" id="kn-kpis"></div>
+      <canvas id="kn-hist" height="360"></canvas>
+      <div class="legend"><span><i style="background:#2F8F9D"></i>accepted samples (density in cos θ)</span><span><i style="background:#A8620A"></i>normalised Klein–Nishina</span><span><i style="background:#8FA3B8"></i>Thomson limit (1 + μ²), normalised</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= RANDOM WALK ================= -->
+<section class="tab" id="tab-walk">
+  <h2>Slab random walk</h2>
+  <p class="lede">A pencil beam enters a slab at normal incidence. At each collision the photon is absorbed with probability 1 − c (c = μₛ/μₜ is the scattering albedo) or scatters isotropically. The model is one-speed: there is no energy loss, which is a classic textbook approximation. Watch what scattering does to transmission compared with Beer–Lambert.</p>
+  <div class="grid">
+    <div class="card hot">
+      <h3>Parameters</h3>
+      <div class="row">
+        <div><label for="rw-mu">μₜ (cm⁻¹)</label><input type="number" id="rw-mu" value="0.5" step="0.05" min="0.01"></div>
+        <div><label for="rw-L">Thickness L (cm)</label><input type="number" id="rw-L" value="6" step="0.5" min="0.1"></div>
+      </div>
+      <label for="rw-c">Scattering albedo c = μₛ/μₜ: <span id="rw-cv">0.80</span></label>
+      <input type="range" id="rw-c" min="0" max="0.99" step="0.01" value="0.8">
+      <div class="row">
+        <div><label for="rw-n">Histories N</label><input type="number" id="rw-n" value="50000" min="100" max="1000000"></div>
+        <div><label for="rw-seed">Seed</label><input type="number" id="rw-seed" value="42"></div>
+      </div>
+      <label for="rw-draw">Tracks to draw</label><input type="number" id="rw-draw" value="60" min="0" max="400">
+      <button class="run" id="rw-go">Run histories</button>
+      <p class="note">With c = 0 every collision is an absorption, so T must equal e^(−μₜL). Use that as a verification test.</p>
+    </div>
+    <div>
+      <div class="kpis" id="rw-kpis"></div>
+      <canvas id="rw-tracks" height="440"></canvas>
+      <div class="legend"><span><i style="background:#2F8F9D"></i>transmitted</span><span><i style="background:#A8620A"></i>reflected</span><span><i style="background:#8FA3B8"></i>absorbed</span></div>
+      <div class="grid2" style="margin-top:16px">
+        <div><canvas id="rw-coll" height="300"></canvas><p class="note">How many collisions each history had before it ended.</p></div>
+        <div class="card"><h3>Outcome table</h3><div id="rw-table"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= VR ================= -->
+<section class="tab" id="tab-vr">
+  <h2>Variance reduction: importance sampling</h2>
+  <p class="lede">Narrow-beam transmission through a thick slab, T = e^(−μL). Analog sampling rarely scores. Importance sampling draws paths from a stretched exponential μ′ &lt; μ and gives each photon the weight w(s) = μe^(−μs) / (μ′e^(−μ′s)). The mean stays the same and the variance can collapse, but if μ′ is too small the variance grows again.</p>
+  <div class="grid">
+    <div class="card hot">
+      <h3>Parameters</h3>
+      <div class="row">
+        <div><label for="vr-mu">μ (cm⁻¹)</label><input type="number" id="vr-mu" value="0.2" step="0.01" min="0.001"></div>
+        <div><label for="vr-L">L (cm)</label><input type="number" id="vr-L" value="50" step="1" min="1"></div>
+      </div>
+      <label for="vr-mub">Biased μ′ (cm⁻¹): <span id="vr-mubv"></span></label>
+      <input type="range" id="vr-mub" min="0.002" max="0.4" step="0.001" value="0.02">
+      <button class="run alt" id="vr-opt" style="margin-top:8px">Set μ′ to the optimum</button>
+      <div class="row">
+        <div><label for="vr-n">Histories N</label><input type="number" id="vr-n" value="100000" min="100" max="5000000"></div>
+        <div><label for="vr-seed">Seed</label><input type="number" id="vr-seed" value="7"></div>
+      </div>
+      <button class="run" id="vr-go">Run analog vs biased</button>
+      <div class="eq">E[w²·1(s&gt;L)] = (μ²/μ′)·e^(−(2μ−μ′)L) / (2μ−μ′),  μ′ &lt; 2μ</div>
+      <p class="note">If μ′ ≥ 2μ the second moment is infinite. Monte Carlo will still print a number, but its error bar cannot be trusted.</p>
+    </div>
+    <div>
+      <div class="kpis" id="vr-kpis"></div>
+      <div class="grid2">
+        <div><canvas id="vr-curve" height="380"></canvas>
+          <div class="legend"><span><i style="background:#2F8F9D"></i>theory R(μ′) at this N</span><span><i style="background:#8FA3B8"></i>analog (μ′ = μ)</span><span><i style="background:#A8620A"></i>your μ′</span></div></div>
+        <div class="card"><h3>Comparison</h3><div id="vr-table"></div><p class="note">FOM uses the measured browser time and varies a little between runs. Compare orders of magnitude.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CALCULATORS ================= -->
+<section class="tab" id="tab-calc">
+  <h2>Calculators &amp; checks</h2>
+  <p class="lede">Deterministic companions to the simulations. Each calculator has a “Your answer” box: work it out by hand, enter your value, and the dashboard tells you whether it is within 1%. Results stay hidden until you check or choose “Show full results”.</p>
+  <div class="grid3">
+    <div class="card hot">
+      <h3>Attenuation</h3>
+      <div class="row">
+        <div><label for="at-mr">μ/ρ (cm²/g)</label><input type="number" id="at-mr" value="0.0857" step="0.0001"></div>
+        <div><label for="at-rho">ρ (g/cm³)</label><input type="number" id="at-rho" value="1.0" step="0.01"></div>
+      </div>
+      <label for="at-x">Thickness x (cm)</label><input type="number" id="at-x" value="10" step="0.1">
+      <div id="at-out"></div>
+      <label for="at-ask">Check: what do you get for</label>
+      <select id="at-ask"><option value="T">Transmission T = e^(−μx)</option><option value="hvl">Half-value layer (cm)</option><option value="tvl">Tenth-value layer (cm)</option><option value="mfp">Mean free path (cm)</option></select>
+      <label for="at-ans">Your answer</label><input type="number" id="at-ans" step="any">
+      <button class="run alt" id="at-chk">Check my answer</button>
+      <button class="run alt" id="at-show" style="margin-top:6px">Show full results</button>
+      <div class="check" id="at-res"></div>
+      <p class="note">The default μ/ρ is only a placeholder. Look up the real value for your material and energy in <a href="https://physics.nist.gov/PhysRefData/Xcom/html/xcom1.html" target="_blank" rel="noopener">NIST XCOM</a>.</p>
+    </div>
+    <div class="card teal">
+      <h3>Compton kinematics</h3>
+      <div class="row">
+        <div><label for="cp-E">E (keV)</label><input type="number" id="cp-E" value="662" step="1"></div>
+        <div><label for="cp-th">θ (degrees)</label><input type="number" id="cp-th" value="90" step="1" min="0" max="180"></div>
+      </div>
+      <div class="eq">E′ = E / [1 + (E/mₑc²)(1 − cos θ)],  mₑc² = 510.999 keV</div>
+      <div id="cp-out"></div>
+      <label for="cp-ask">Check: what do you get for</label>
+      <select id="cp-ask"><option value="Ep">Scattered photon E′ (keV)</option><option value="Te">Electron kinetic energy (keV)</option><option value="edge">Compton edge, θ = 180° (keV)</option></select>
+      <label for="cp-ans">Your answer</label><input type="number" id="cp-ans" step="any">
+      <button class="run alt" id="cp-chk">Check my answer</button>
+      <button class="run alt" id="cp-show" style="margin-top:6px">Show full results</button>
+      <div class="check" id="cp-res"></div>
+    </div>
+    <div class="card">
+      <h3>Histories planner</h3>
+      <p class="note">From a short pilot run, predict the cost of reaching a target uncertainty, using R ∝ 1/√N.</p>
+      <div class="row">
+        <div><label for="pl-n">Pilot N</label><input type="number" id="pl-n" value="100000"></div>
+        <div><label for="pl-r">Pilot R (%)</label><input type="number" id="pl-r" value="4" step="0.1"></div>
+      </div>
+      <div class="row">
+        <div><label for="pl-t">Pilot time (s)</label><input type="number" id="pl-t" value="60"></div>
+        <div><label for="pl-rt">Target R (%)</label><input type="number" id="pl-rt" value="1" step="0.1"></div>
+      </div>
+      <label for="pl-th">Threads (ideal scaling)</label><input type="number" id="pl-th" value="1" min="1">
+      <div id="pl-out"></div>
+      <label for="pl-ans">Check: how many histories do you need?</label><input type="number" id="pl-ans" step="any">
+      <button class="run alt" id="pl-chk">Check my answer</button>
+      <button class="run alt" id="pl-show" style="margin-top:6px">Show full results</button>
+      <div class="check" id="pl-res"></div>
+    </div>
+  </div>
+  <div class="grid2" style="margin-top:20px">
+    <div class="card hot">
+      <h3>Analyse your own scores</h3>
+      <p class="note">Paste one score per history, separated by commas, spaces or new lines. Examples: dose per primary from a GATE run, or 0/1 hits. The batch method splits the data into equal batches and uses the spread of the batch means.</p>
+      <textarea id="sc-in" placeholder="0.12, 0.00, 0.31, 0.05 …"></textarea>
+      <div class="row">
+        <div><label for="sc-b">Batches for batch method</label><input type="number" id="sc-b" value="10" min="2"></div>
+        <div><button class="run alt" id="sc-demo" style="margin-top:31px">Fill demo data</button></div>
+      </div>
+      <button class="run" id="sc-go">Analyse</button>
+    </div>
+    <div>
+      <div class="kpis" id="sc-kpis"></div>
+      <canvas id="sc-hist" height="300"></canvas>
+      <p class="note">If the history-by-history and batch errors disagree strongly, your scores may be correlated, or you may be scoring something other than independent histories.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section class="tab" id="tab-glossary">
+  <h2>Glossary</h2>
+  <p class="lede">Common terms in Monte Carlo simulation and radiation transport. Type to search, filter by category, and use the “Try it” links to see a term in action.</p>
+  <div class="card" style="margin-bottom:16px">
+    <div class="row" style="flex-wrap:wrap">
+      <div style="flex:2 1 280px"><label for="gl-q">Search terms and definitions</label><input type="text" id="gl-q" placeholder="e.g. variance, free path, Compton"></div>
+      <div style="flex:1 1 200px"><label for="gl-cat">Category</label><select id="gl-cat"><option value="">All categories</option></select></div>
+    </div>
+    <div id="gl-az" class="legend" style="margin-top:12px"></div>
+    <p class="note" id="gl-count"></p>
+  </div>
+  <div id="gl-list" class="gl-list"></div>
+</section>
+</main>
+
+<footer>
+  <b>Author:</b> Dr. Florencia Renteria del Toro · Built for teaching. References: Metropolis &amp; Ulam (1949), <i>J. Am. Stat. Assoc.</i> 44(247), 335–341 ·
+  Allison et al. (2016), <i>Nucl. Instrum. Methods A</i> 835, 186–225 ·
+  <a href="https://github.com/OpenGATE/opengate" target="_blank" rel="noopener">OpenGATE / GATE 10</a> ·
+  <a href="https://physics.nist.gov/PhysRefData/Xcom/html/xcom1.html" target="_blank" rel="noopener">NIST XCOM</a>.
+  Open-source: share and adapt with attribution to the author. © 2026 Dr. Florencia Renteria del Toro.
+</footer>
+
+<script>
+"use strict";
+/* ---------- RNG: xoshiro128** seeded via SplitMix32 ---------- */
+function splitmix32(a){return function(){a|=0;a=(a+0x9e3779b9)|0;let t=a^(a>>>16);t=Math.imul(t,0x21f0aaad);t=t^(t>>>15);t=Math.imul(t,0x735a2d97);return (t^(t>>>15))>>>0;};}
+function makeRng(seed){
+  const sm=splitmix32(Number(seed)|0);let a=sm(),b=sm(),c=sm(),d=sm();
+  return function(){const t=b<<9;let r=Math.imul(b,5);r=(r<<7)|(r>>>25);r=Math.imul(r,9);
+    c^=a;d^=b;b^=c;a^=d;c^=t;d=(d<<11)|(d>>>21);return (r>>>0)/4294967296;};
+}
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const num=id=>parseFloat($(id).value);
+function fmt(x,d=4){if(!isFinite(x))return String(x);if(x===0)return "0";const a=Math.abs(x);
+  if(a>=1e5||a<1e-3)return x.toExponential(d-1);return x.toPrecision(d).replace(/\.?0+$/,m=>m.includes('.')?'':m);}
+function fmtInt(n){return Math.round(n).toLocaleString('en-US');}
+function kpis(el,items){$(el).innerHTML=items.map(i=>`<div class="kpi"><div class="k">${i[0]}</div><div class="v">${i[1]}</div>${i[2]?`<div class="s">${i[2]}</div>`:''}</div>`).join('');}
+function table(el,head,rows){$(el).innerHTML=`<table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;}
+function checkAns(el,user,truth,unit=''){const box=$(el);
+  if(!isFinite(user)){box.className='check bad';box.textContent='Enter a number first.';return;}
+  const rel=Math.abs(user-truth)/Math.max(Math.abs(truth),1e-300);
+  if(rel<=0.01){box.className='check ok';box.textContent=`Correct: within 1% (reference ${fmt(truth,5)} ${unit}).`;}
+  else{box.className='check bad';box.textContent=`Not yet: your value differs by ${(rel*100).toFixed(1)}%. Re-check units and the formula, then try again.`;}}
+function busy(btn,fn){const b=$(btn);b.classList.add('busy');b.textContent='Running…';
+  setTimeout(()=>{try{fn();}finally{b.classList.remove('busy');b.textContent=b.dataset.label;}},20);}
+document.querySelectorAll('button.run').forEach(b=>b.dataset.label=b.textContent);
+
+/* ---------- canvas plotting ---------- */
+function setupCanvas(cv){const dpr=window.devicePixelRatio||1;const w=cv.clientWidth,h=cv.height/ (cv._dpr||1);
+  cv._h=cv._h||cv.height;const H=cv._h;cv.width=w*dpr;cv.height=H*dpr;cv.style.height=H+'px';cv._dpr=dpr;
+  const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,H);return {ctx,w,h:H};}
+function niceTicks(lo,hi,n=5){const span=hi-lo||1;const step0=span/n;const mag=Math.pow(10,Math.floor(Math.log10(step0)));
+  const step=[1,2,5,10].map(m=>m*mag).find(s=>span/s<=n)||10*mag;const t=[];for(let v=Math.ceil(lo/step)*step;v<=hi+1e-12*span;v+=step)t.push(+v.toPrecision(12));return t;}
+function plot(cv,opt){
+  const {ctx,w,h}=setupCanvas($(cv));const m={l:64,r:16,t:opt.title?30:14,b:48};
+  const tx=v=>opt.xlog?Math.log10(v):v, ty=v=>opt.ylog?Math.log10(v):v;
+  let xs=[],ys=[];opt.series.forEach(s=>{s.x.forEach((x,i)=>{const y=s.y[i];if(opt.xlog&&x<=0)return;if(opt.ylog&&y<=0)return;if(isFinite(x)&&isFinite(y)){xs.push(tx(x));ys.push(ty(y));}});});
+  let x0=opt.xmin!=null?tx(opt.xmin):Math.min(...xs),x1=opt.xmax!=null?tx(opt.xmax):Math.max(...xs);
+  let y0=opt.ymin!=null?ty(opt.ymin):Math.min(...ys),y1=opt.ymax!=null?ty(opt.ymax):Math.max(...ys);
+  if(!isFinite(x0)){x0=0;x1=1;}if(!isFinite(y0)){y0=0;y1=1;}
+  if(x1===x0)x1=x0+1;if(y1===y0)y1=y0+1;
+  if(!opt.ylog&&opt.ymin==null){const pad=(y1-y0)*0.06;y0=Math.min(y0,0)===0&&y0>=0?0:y0-pad;y1+=pad;}
+  if(opt.ylog){y0=Math.floor(y0);y1=Math.ceil(y1);} if(opt.xlog){x0=Math.floor(x0);x1=Math.ceil(x1);}
+  const X=v=>m.l+(tx(v)-x0)/(x1-x0)*(w-m.l-m.r), Y=v=>h-m.b-(ty(v)-y0)/(y1-y0)*(h-m.t-m.b);
+  ctx.font='12px system-ui,sans-serif';ctx.fillStyle='#44505F';ctx.strokeStyle='#E7E2D6';ctx.lineWidth=1;
+  const xt=opt.xlog?range(x0,x1).map(e=>Math.pow(10,e)):niceTicks(x0,x1,opt.xticks||6);
+  const yt=opt.ylog?range(y0,y1).map(e=>Math.pow(10,e)):niceTicks(y0,y1,5);
+  ctx.textAlign='center';xt.forEach(v=>{const px=X(v);ctx.beginPath();ctx.moveTo(px,m.t);ctx.lineTo(px,h-m.b);ctx.stroke();ctx.fillText(opt.xlog?sup(Math.round(Math.log10(v))):fmt(v,3),px,h-m.b+16);});
+  ctx.textAlign='right';yt.forEach(v=>{const py=Y(v);ctx.beginPath();ctx.moveTo(m.l,py);ctx.lineTo(w-m.r,py);ctx.stroke();ctx.fillText(opt.ylog?sup(Math.round(Math.log10(v))):fmt(v,3),m.l-6,py+4);});
+  ctx.strokeStyle='#0E1A2B';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(m.l,m.t);ctx.lineTo(m.l,h-m.b);ctx.lineTo(w-m.r,h-m.b);ctx.stroke();
+  ctx.fillStyle='#0E1A2B';ctx.textAlign='center';ctx.font='600 13px system-ui,sans-serif';
+  if(opt.xlabel)ctx.fillText(opt.xlabel,(m.l+w-m.r)/2,h-10);
+  if(opt.title){ctx.fillText(opt.title,(m.l+w-m.r)/2,18);}
+  if(opt.ylabel){ctx.save();ctx.translate(16,(m.t+h-m.b)/2);ctx.rotate(-Math.PI/2);ctx.fillText(opt.ylabel,0,0);ctx.restore();}
+  ctx.save();ctx.beginPath();ctx.rect(m.l,m.t,w-m.l-m.r,h-m.t-m.b);ctx.clip();
+  opt.series.forEach(s=>{ctx.strokeStyle=s.color;ctx.fillStyle=s.color;ctx.lineWidth=s.width||2;ctx.globalAlpha=s.alpha||1;ctx.setLineDash(s.dash||[]);
+    if(s.type==='bars'){const bw=s.bw;s.x.forEach((x,i)=>{const y=s.y[i];if(!(y>0))return;const xa=X(x-bw/2),xb=X(x+bw/2);ctx.fillRect(xa,Y(y),Math.max(1,xb-xa-1),h-m.b-Y(y));});}
+    else if(s.type==='points'){s.x.forEach((x,i)=>{const y=s.y[i];if((opt.ylog&&y<=0)||(opt.xlog&&x<=0))return;ctx.beginPath();ctx.arc(X(x),Y(y),s.r||3,0,7);ctx.fill();});}
+    else if(s.type==='vline'){ctx.beginPath();ctx.moveTo(X(s.x[0]),m.t);ctx.lineTo(X(s.x[0]),h-m.b);ctx.stroke();}
+    else{ctx.beginPath();let pen=false;s.x.forEach((x,i)=>{const y=s.y[i];if(!isFinite(y)||(opt.ylog&&y<=0)||(opt.xlog&&x<=0)){pen=false;return;}const px=X(x),py=Y(y);pen?ctx.lineTo(px,py):ctx.moveTo(px,py);pen=true;});ctx.stroke();}
+    ctx.globalAlpha=1;ctx.setLineDash([]);});
+  ctx.restore();
+}
+function sup(e){const m={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};return '10'+String(e).split('').map(c=>m[c]).join('');}
+function range(a,b){const r=[];for(let i=Math.round(a);i<=Math.round(b);i++)r.push(i);return r;}
+function histogram(data,lo,hi,nb,weights){const c=new Float64Array(nb);const bw=(hi-lo)/nb;let tot=0;
+  for(let i=0;i<data.length;i++){const k=Math.floor((data[i]-lo)/bw);const wt=weights?weights[i]:1;tot+=wt;if(k>=0&&k<nb)c[k]+=wt;}
+  const x=[],y=[];for(let k=0;k<nb;k++){x.push(lo+(k+.5)*bw);y.push(c[k]/(tot*bw));}return {x,y,bw};}
+
+/* ---------- tabs ---------- */
+function showTab(t){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
+  document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('active',s.id==='tab-'+t));
+  history.replaceState(null,'','#'+t);if(!ran[t]&&runners[t]){ran[t]=true;runners[t]();}}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+document.querySelectorAll('[data-go]').forEach(c=>c.onclick=()=>showTab(c.dataset.go));
+const ran={},runners={};
+
+/* ================= PI ================= */
+function runPi(){
+  const N=parseInt($('pi-n').value),runs=Math.max(1,Math.min(20,parseInt($('pi-runs').value)||1)),seed=parseInt($('pi-seed').value)||0;
+  const cps=new Set();for(let j=10;j<=Math.round(Math.log10(N)*10);j++)cps.add(Math.round(Math.pow(10,j/10)));cps.add(N);const checkpoints=[...cps].sort((a,b)=>a-b);
+  const series=[],rows=[];let sx=[],sy=[],sin=[];let first=null;
+  for(let r=0;r<runs;r++){const rng=makeRng(seed+r);let hits=0,ci=0;const cx=[],cy=[];
+    for(let i=1;i<=N;i++){const x=rng(),y=rng();const inside=x*x+y*y<=1;if(inside)hits++;
+      if(r===0&&i<=4000){sx.push(x);sy.push(y);sin.push(inside);}
+      if(ci<checkpoints.length&&i===checkpoints[ci]){cx.push(i);cy.push(Math.abs(4*hits/i-Math.PI));ci++;while(ci<checkpoints.length&&checkpoints[ci]<=i)ci++;}}
+    const p=hits/N,est=4*p,se=4*Math.sqrt(p*(1-p)/N);rows.push([r+1,seed+r,est.toFixed(5),se.toFixed(5),Math.abs(est-Math.PI).toFixed(5),(Math.abs(est-Math.PI)/se).toFixed(2)]);
+    if(r===0)first={est,se};series.push({x:cx,y:cy,color:'#2F8F9D',width:1.5,alpha:runs>1?0.55:1});}
+  const ests=rows.map(r=>parseFloat(r[2]));const mean=ests.reduce((a,b)=>a+b,0)/runs;
+  const sd=runs>1?Math.sqrt(ests.reduce((a,b)=>a+(b-mean)**2,0)/(runs-1)):NaN;
+  const within=rows.filter(r=>parseFloat(r[5])<=2).length;
+  kpis('pi-kpis',[["π̂ (run 1)",first.est.toFixed(5),`±${first.se.toFixed(5)} (1σ)`],["Mean of runs",mean.toFixed(5),runs>1?`±${(sd/Math.sqrt(runs)).toFixed(5)} (1σ of mean)`:'add runs'],
+    ["Theory σ",(1.6422/Math.sqrt(N)).toFixed(5),"1.642/√N"],["Spread of runs",runs>1?sd.toFixed(5):'—',"should be close to theory σ"],["Within 2σ",`${within}/${runs}`,"expect about 95%"]]);
+  table('pi-table',["Run","Seed","π̂","σ̂","|π̂−π|","|error|/σ"],rows);
+  const refx=[10,N],refy=refx.map(n=>1.6422/Math.sqrt(n));series.push({x:refx,y:refy,color:'#A8620A',width:2.5,dash:[6,4]});
+  plot('pi-conv',{series,xlog:true,ylog:true,xlabel:'number of points N',ylabel:'absolute error',title:'Convergence (log–log): slope −½'});
+  const {ctx,w,h}=setupCanvas($('pi-scatter'));const S=Math.min(w,h)-40,ox=(w-S)/2,oy=20;
+  ctx.fillStyle='#FCFBF7';ctx.fillRect(ox,oy,S,S);ctx.strokeStyle='#0E1A2B';ctx.lineWidth=1.5;ctx.strokeRect(ox,oy,S,S);
+  for(let i=0;i<sx.length;i++){ctx.fillStyle=sin[i]?'#F0A33A':'#2F8F9D';ctx.fillRect(ox+sx[i]*S-1.5,oy+(1-sy[i])*S-1.5,3,3);}
+  ctx.beginPath();ctx.arc(ox,oy+S,S,-Math.PI/2,0);ctx.strokeStyle='#0E1A2B';ctx.lineWidth=2;ctx.stroke();
+}
+runners.pi=runPi;$('pi-go').onclick=()=>busy('pi-go',runPi);
+
+/* ================= FREE PATH ================= */
+function runFP(){
+  const mu=num('fp-mu'),L=num('fp-L'),N=Math.min(5e6,Math.max(10,parseInt($('fp-n').value)||1000)),seed=parseInt($('fp-seed').value)||0;
+  if(!(mu>0)){alert('μ must be positive');return;}
+  const rng=makeRng(seed);const s=new Float64Array(N);let sum=0,sum2=0,beyond=0;const first=[];
+  for(let i=0;i<N;i++){const xi=rng();const v=-Math.log(1-xi)/mu;s[i]=v;sum+=v;sum2+=v*v;if(v>L)beyond++;if(i<8)first.push([xi,v]);}
+  const mean=sum/N,vr=sum2/N-mean*mean,T=beyond/N,Te=Math.exp(-mu*L),Tse=Math.sqrt(T*(1-T)/N);
+  kpis('fp-kpis',[["Mean path",fmt(mean,5)+' cm',`theory 1/μ = ${fmt(1/mu,5)} cm`],["Variance",fmt(vr,5),`theory 1/μ² = ${fmt(1/(mu*mu),5)}`],
+    ["T̂ = P(s > L)",fmt(T,5),`±${fmt(Tse,3)} (1σ)`],["Exact e^(−μL)",fmt(Te,5),Tse>0?`deviation = ${((T-Te)/Tse).toFixed(2)} σ`:(T===1?'every path passed: σ̂ = 0 (try L > 0)':'no hits: increase N or reduce L')]]);
+  const hi=5/mu,hb=histogram(s,0,hi,50);const ax=[],ay=[];for(let k=0;k<=200;k++){const x=k/200*hi;ax.push(x);ay.push(mu*Math.exp(-mu*x));}
+  plot('fp-hist',{series:[{type:'bars',x:hb.x,y:hb.y,bw:hb.bw,color:'#2F8F9D',alpha:.75},{x:ax,y:ay,color:'#A8620A',width:2.5}],xlabel:'free path s (cm)',ylabel:'probability density (1/cm)',ymin:0,xmin:0,xmax:hi});
+  table('fp-table',["i","ξ","s = −ln(1−ξ)/μ"],first.map((r,i)=>[i+1,r[0].toFixed(6),r[1].toFixed(4)]));
+}
+runners.sampling=()=>{runFP();runKN();};$('fp-go').onclick=()=>busy('fp-go',runFP);
+
+/* ================= KLEIN–NISHINA ================= */
+function knF(mu,k){const P=1/(1+k*(1-mu));return P*P*(P+1/P-1+mu*mu);}
+function runKN(){
+  const E=num('kn-E'),N=Math.min(2e6,Math.max(100,parseInt($('kn-n').value)||1000)),seed=parseInt($('kn-seed').value)||0;const k=E/510.99895;
+  const rng=makeRng(seed);const acc=new Float64Array(N);let tried=0,n=0,sumEp=0,sumMu=0;
+  while(n<N){tried++;const m=2*rng()-1;if(2*rng()<=knF(m,k)){acc[n++]=m;sumMu+=m;sumEp+=E/(1+k*(1-m));}}
+  let I=0;const M=2000;for(let i=0;i<M;i++){const m=-1+(i+.5)*2/M;I+=knF(m,k)*2/M;}
+  const effTh=I/4,eff=N/tried;
+  kpis('kn-kpis',[["Efficiency",(eff*100).toFixed(2)+'%',`theory ∫f dμ / 4 = ${(effTh*100).toFixed(2)}%`],["Proposals",fmtInt(tried),`for ${fmtInt(N)} accepted`],
+    ["⟨cos θ⟩",sumMu/N>=0?'+'+(sumMu/N).toFixed(4):(sumMu/N).toFixed(4),'0 = symmetric; >0 = forward'],["⟨E′⟩",fmt(sumEp/N,5)+' keV',`incident ${fmt(E,5)} keV`]]);
+  const hb=histogram(acc,-1,1,50);const ax=[],ay=[],ty=[];for(let i=0;i<=200;i++){const m=-1+i/100;ax.push(m);ay.push(knF(m,k)/I);ty.push((1+m*m)/(8/3));}
+  plot('kn-hist',{series:[{type:'bars',x:hb.x,y:hb.y,bw:hb.bw,color:'#2F8F9D',alpha:.75},{x:ax,y:ty,color:'#8FA3B8',width:2,dash:[5,4]},{x:ax,y:ay,color:'#A8620A',width:2.5}],
+    xlabel:'cos θ',ylabel:'probability density',xmin:-1,xmax:1,ymin:0,title:`Klein–Nishina at E = ${fmt(E,5)} keV (k = ${k.toFixed(3)})`});
+}
+$('kn-go').onclick=()=>busy('kn-go',runKN);
+
+/* ================= RANDOM WALK ================= */
+$('rw-c').oninput=()=>$('rw-cv').textContent=parseFloat($('rw-c').value).toFixed(2);
+function runWalk(){
+  const mu=num('rw-mu'),L=num('rw-L'),c=parseFloat($('rw-c').value),N=Math.min(1e6,Math.max(100,parseInt($('rw-n').value)||1000)),seed=parseInt($('rw-seed').value)||0,nd=Math.min(400,Math.max(0,parseInt($('rw-draw').value)||0));
+  const rng=makeRng(seed);let tr=0,rf=0,ab=0,unc=0,capped=0;const tracks=[];const ncoll=new Float64Array(N);const MAXC=20000;
+  for(let h=0;h<N;h++){let x=0,y=0,u=1,v=0,nc=0;const path=h<nd?[[0,0]]:null;let fate;
+    while(true){const s=-Math.log(1-rng())/mu;const xn=x+s*u;
+      if(xn>=L){const f=(L-x)/u;x=L;y+=f*v;fate='T';if(nc===0)unc++;break;}
+      if(xn<=0){const f=-x/u;x=0;y+=f*v;fate='R';break;}
+      x=xn;y+=s*v;nc++;if(path)path.push([x,y]);
+      if(rng()>c){fate='A';break;}
+      if(nc>MAXC){fate='A';capped++;break;}
+      const m=2*rng()-1,ph=2*Math.PI*rng();u=m;v=Math.sqrt(1-m*m)*Math.cos(ph);}
+    if(path){path.push([x,y]);tracks.push({path,fate});}
+    ncoll[h]=nc;if(fate==='T')tr++;else if(fate==='R')rf++;else ab++;}
+  const pT=tr/N,pR=rf/N,pA=ab/N,se=p=>Math.sqrt(p*(1-p)/N),Tun=unc/N,Te=Math.exp(-mu*L);
+  kpis('rw-kpis',[["Transmitted T",pT.toFixed(5),`±${se(pT).toFixed(5)}`],["Reflected R",pR.toFixed(5),`±${se(pR).toFixed(5)}`],["Absorbed A",pA.toFixed(5),`±${se(pA).toFixed(5)}`],
+    ["Uncollided",Tun.toFixed(5),`exact e^(−μₜL) = ${Te.toFixed(5)}`],["Build-up B = T/T_unc",Tun>0?(pT/Tun).toFixed(3):'—','≥ 1 when c > 0'],["Mean collisions",(ncoll.reduce((a,b)=>a+b,0)/N).toFixed(2),capped?`${capped} capped at ${MAXC}`:'per history']]);
+  table('rw-table',["Outcome","Count","Fraction","±1σ"],[["Transmitted",fmtInt(tr),pT.toFixed(5),se(pT).toFixed(5)],["  of which uncollided",fmtInt(unc),Tun.toFixed(5),se(Tun).toFixed(5)],["Reflected",fmtInt(rf),pR.toFixed(5),se(pR).toFixed(5)],["Absorbed",fmtInt(ab),pA.toFixed(5),se(pA).toFixed(5)],["Sum","—",(pT+pR+pA).toFixed(5),"must be 1"]]);
+  const {ctx,w,h}=setupCanvas($('rw-tracks'));const ml=60,mr=60,mt=20,mb=36;const sx=(w-ml-mr)/(L*1.4),x0=ml+(w-ml-mr-L*sx)/2;
+  let ymax=1;tracks.forEach(t=>t.path.forEach(p=>ymax=Math.max(ymax,Math.abs(p[1]))));const sy=Math.min(sx,(h-mt-mb)/2/ymax);const yc=mt+(h-mt-mb)/2;
+  ctx.fillStyle='#EFE9DA';ctx.fillRect(x0,mt,L*sx,h-mt-mb);ctx.strokeStyle='#0E1A2B';ctx.lineWidth=1.5;ctx.strokeRect(x0,mt,L*sx,h-mt-mb);
+  ctx.fillStyle='#0E1A2B';ctx.font='600 13px system-ui';ctx.textAlign='center';ctx.fillText(`slab: L = ${L} cm, μₜ = ${mu} cm⁻¹, c = ${c.toFixed(2)}`,x0+L*sx/2,h-12);
+  ctx.textAlign='right';ctx.fillText('beam →',x0-6,yc+4);
+  const col={T:'#2F8F9D',R:'#A8620A',A:'#8FA3B8'};
+  ctx.save();ctx.beginPath();ctx.rect(0,mt,w,h-mt-mb);ctx.clip();
+  tracks.forEach(t=>{ctx.strokeStyle=col[t.fate];ctx.globalAlpha=.8;ctx.lineWidth=1.2;ctx.beginPath();t.path.forEach((p,i)=>{const px=x0+p[0]*sx,py=yc-p[1]*sy;i?ctx.lineTo(px,py):ctx.moveTo(x0-40,py);if(!i)ctx.lineTo(px,py);});ctx.stroke();
+    const e=t.path[t.path.length-1];ctx.globalAlpha=1;ctx.fillStyle=col[t.fate];ctx.beginPath();ctx.arc(x0+e[0]*sx,yc-e[1]*sy,2.5,0,7);ctx.fill();});
+  ctx.restore();
+  let mxc=0;for(let i=0;i<N;i++)if(ncoll[i]>mxc)mxc=ncoll[i];const maxc=Math.min(60,mxc);const hb=histogram(ncoll,-0.5,maxc+0.5,maxc+1);
+  plot('rw-coll',{series:[{type:'bars',x:hb.x,y:hb.y,bw:hb.bw,color:'#2F8F9D'}],xlabel:'collisions per history',ylabel:'fraction of histories',ymin:0,xmin:-0.5,xmax:maxc+0.5});
+}
+runners.walk=runWalk;$('rw-go').onclick=()=>busy('rw-go',runWalk);
+
+/* ================= VARIANCE REDUCTION ================= */
+function vrTheory(mu,mub,L){const T=Math.exp(-mu*L);if(mub>=2*mu)return {T,m2:Infinity,relvar:Infinity};
+  const m2=(mu*mu/mub)*Math.exp(-(2*mu-mub)*L)/(2*mu-mub);return {T,m2,relvar:(m2-T*T)/(T*T)};}
+function vrOptimum(mu,L){let best=null;for(let i=1;i<2000;i++){const mb=2*mu*i/2000;const r=vrTheory(mu,mb,L).relvar;if(!best||r<best.r)best={mb,r};}return best;}
+function updMub(){$('vr-mubv').textContent=parseFloat($('vr-mub').value).toFixed(4);}
+function vrRanges(){const mu=num('vr-mu');const s=$('vr-mub');s.min=(mu/200).toFixed(5);s.max=(2*mu).toFixed(5);s.step=(mu/1000).toFixed(6);updMub();}
+$('vr-mub').oninput=()=>{updMub();drawVRCurve();};$('vr-mu').onchange=()=>{vrRanges();drawVRCurve();};$('vr-L').onchange=drawVRCurve;$('vr-n').onchange=drawVRCurve;
+$('vr-opt').onclick=()=>{const o=vrOptimum(num('vr-mu'),num('vr-L'));$('vr-mub').value=o.mb;updMub();drawVRCurve();};
+function drawVRCurve(){const mu=num('vr-mu'),L=num('vr-L'),N=parseInt($('vr-n').value)||1e5,mub=parseFloat($('vr-mub').value);
+  const xs=[],ys=[];for(let i=1;i<400;i++){const mb=2*mu*i/400;const rv=vrTheory(mu,mb,L).relvar;xs.push(mb);ys.push(Math.sqrt(rv/N));}
+  const ra=Math.sqrt(vrTheory(mu,mu,L).relvar/N),ru=Math.sqrt(vrTheory(mu,mub,L).relvar/N);
+  plot('vr-curve',{series:[{x:xs,y:ys,color:'#2F8F9D',width:2.5},{type:'vline',x:[mu],y:[ra],color:'#8FA3B8',width:2,dash:[5,4]},{type:'vline',x:[mub],y:[ru],color:'#A8620A',width:2},{type:'points',x:[mub],y:[ru],color:'#A8620A',r:5}],
+    ylog:true,xlabel:'biased μ′ (cm⁻¹)',ylabel:'relative error R',xmin:0,xmax:2*mu,title:`Theory: R(μ′) for N = ${fmtInt(N)}`});}
+function runVR(){
+  const mu=num('vr-mu'),L=num('vr-L'),mub=parseFloat($('vr-mub').value),N=Math.min(5e6,Math.max(100,parseInt($('vr-n').value)||1e5)),seed=parseInt($('vr-seed').value)||0;
+  let rng=makeRng(seed);let t0=performance.now(),hits=0;for(let i=0;i<N;i++){if(-Math.log(1-rng())/mu>L)hits++;}const ta=(performance.now()-t0)/1000;
+  const Ta=hits/N,sa=Math.sqrt(Ta*(1-Ta)/N),Ra=Ta>0?sa/Ta:Infinity;
+  rng=makeRng(seed);t0=performance.now();let sw=0,sw2=0,nh=0;for(let i=0;i<N;i++){const s=-Math.log(1-rng())/mub;if(s>L){const w=(mu/mub)*Math.exp(-(mu-mub)*s);sw+=w;sw2+=w*w;nh++;}}
+  const tb=(performance.now()-t0)/1000;const Tb=sw/N,sb=Math.sqrt(Math.max(0,(sw2/N-Tb*Tb)/(N-1))),Rb=Tb>0?sb/Tb:Infinity;
+  const ex=Math.exp(-mu*L),th=vrTheory(mu,mub,L),tha=vrTheory(mu,mu,L);
+  const fom=(R,t)=>isFinite(R)&&R>0?1/(R*R*Math.max(t,1e-4)):0;
+  kpis('vr-kpis',[["Exact T",ex.toExponential(4),"e^(−μL)"],["Analog T̂",Ta>0?Ta.toExponential(4):'0',`${fmtInt(hits)} hits · R = ${isFinite(Ra)?(Ra*100).toFixed(1)+'%':'∞'}`],
+    ["Biased T̂",Tb.toExponential(4),`${fmtInt(nh)} scoring · R = ${isFinite(Rb)?(Rb*100).toFixed(2)+'%':'∞'}`],["Biased deviation",sb>0?((Tb-ex)/sb).toFixed(2)+' σ':'—','|value| < 2 expected'],
+    ["Variance gain",isFinite(th.relvar)?(tha.relvar/th.relvar).toExponential(2)+'×':'none (∞ variance)','theory, same N']]);
+  table('vr-table',["Quantity","Analog","Importance sampling"],[["μ used (cm⁻¹)",fmt(mu,4),fmt(mub,4)],["T̂",Ta.toExponential(4),Tb.toExponential(4)],["σ̂",sa.toExponential(3),sb.toExponential(3)],
+    ["R measured",isFinite(Ra)?(Ra*100).toFixed(2)+'%':'∞',isFinite(Rb)?(Rb*100).toFixed(3)+'%':'∞'],["R theory",(Math.sqrt(tha.relvar/N)*100).toFixed(2)+'%',isFinite(th.relvar)?(Math.sqrt(th.relvar/N)*100).toFixed(3)+'%':'∞'],
+    ["Time (s)",ta.toFixed(3),tb.toFixed(3)],["FOM = 1/(R²T)",fom(Ra,ta).toExponential(2),fom(Rb,tb).toExponential(2)]]);
+  drawVRCurve();
+}
+runners.vr=()=>{vrRanges();$('vr-mub').value=1/num('vr-L');updMub();runVR();};$('vr-go').onclick=()=>busy('vr-go',runVR);
+
+/* ================= CALCULATORS ================= */
+const ME=510.99895;
+function calcAtt(){const mr=num('at-mr'),rho=num('at-rho'),x=num('at-x');const mu=mr*rho;
+  const r={T:Math.exp(-mu*x),hvl:Math.LN2/mu,tvl:Math.LN10/mu,mfp:1/mu};
+  $('at-out').innerHTML=`<table><tr><th>Quantity</th><th>Value</th></tr><tr><td>μ = (μ/ρ)·ρ</td><td>${fmt(mu,5)} cm⁻¹</td></tr><tr><td>Mean free path 1/μ</td><td>${fmt(r.mfp,5)} cm</td></tr><tr><td>HVL = ln2/μ</td><td>${fmt(r.hvl,5)} cm</td></tr><tr><td>TVL = ln10/μ</td><td>${fmt(r.tvl,5)} cm</td></tr><tr><td>T = e^(−μx)</td><td>${fmt(r.T,5)}</td></tr></table>`;
+  $('at-out').style.display=$('at-out').dataset.show?'block':'none';return r;}
+['at-mr','at-rho','at-x'].forEach(i=>$(i).oninput=calcAtt);
+$('at-chk').onclick=()=>{const r=calcAtt();checkAns('at-res',num('at-ans'),r[$('at-ask').value],$('at-ask').value==='T'?'':'cm');$('at-out').dataset.show=1;$('at-out').style.display='block';};
+function calcCp(){const E=num('cp-E'),th=num('cp-th')*Math.PI/180;const Ep=E/(1+(E/ME)*(1-Math.cos(th)));const edgeP=E/(1+2*E/ME);
+  const r={Ep,Te:E-Ep,edge:E-edgeP};
+  $('cp-out').innerHTML=`<table><tr><th>Quantity</th><th>Value</th></tr><tr><td>E′ at θ</td><td>${fmt(Ep,6)} keV</td></tr><tr><td>Electron T = E − E′</td><td>${fmt(E-Ep,6)} keV</td></tr><tr><td>Backscatter photon (180°)</td><td>${fmt(edgeP,6)} keV</td></tr><tr><td>Compton edge</td><td>${fmt(r.edge,6)} keV</td></tr></table>`;
+  $('cp-out').style.display=$('cp-out').dataset.show?'block':'none';return r;}
+['cp-E','cp-th'].forEach(i=>$(i).oninput=calcCp);
+$('cp-chk').onclick=()=>{const r=calcCp();checkAns('cp-res',num('cp-ans'),r[$('cp-ask').value],'keV');$('cp-out').dataset.show=1;$('cp-out').style.display='block';};
+function calcPl(){const n=num('pl-n'),r=num('pl-r'),t=num('pl-t'),rt=num('pl-rt'),th=Math.max(1,num('pl-th')||1);
+  const Nt=n*(r/rt)**2,Tt=t*(Nt/n)/th,fom=1/((r/100)**2*t);
+  const hms=s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=Math.round(s%60);return `${h} h ${m} min ${ss} s`;};
+  $('pl-out').innerHTML=`<table><tr><th>Quantity</th><th>Value</th></tr><tr><td>N needed</td><td>${fmtInt(Nt)}</td></tr><tr><td>Wall time</td><td>${hms(Tt)}</td></tr><tr><td>Pilot FOM</td><td>${fmt(fom,4)} s⁻¹</td></tr></table><p class="note">N_target = N_pilot · (R_pilot / R_target)². This assumes the same physics, geometry and settings as the pilot run.</p>`;
+  $('pl-out').style.display=$('pl-out').dataset.show?'block':'none';return Nt;}
+['pl-n','pl-r','pl-t','pl-rt','pl-th'].forEach(i=>$(i).oninput=calcPl);
+$('pl-chk').onclick=()=>{const Nt=calcPl();checkAns('pl-res',num('pl-ans'),Nt,'histories');$('pl-out').dataset.show=1;$('pl-out').style.display='block';};
+[['at',calcAtt],['cp',calcCp],['pl',calcPl]].forEach(([p,f])=>{$(p+'-show').onclick=()=>{$(p+'-out').dataset.show=1;f();};});
+calcAtt();calcCp();calcPl();
+
+function runScores(){const toks=$('sc-in').value.split(/[\s,;]+/).filter(t=>t.length);const vals=toks.map(Number).filter(v=>isFinite(v));const ignored=toks.length-vals.length;
+  const N=vals.length;if(N<2){kpis('sc-kpis',[["Error","—","Paste at least two numbers."]]);return;}
+  let s=0,s2=0;vals.forEach(v=>{s+=v;s2+=v*v;});const mean=s/N,varr=(s2/N-mean*mean)*N/(N-1),se=Math.sqrt(Math.max(0,varr)/N),R=mean!==0?se/Math.abs(mean):Infinity;
+  const B=Math.max(2,Math.min(parseInt($('sc-b').value)||10,Math.floor(N/2)));const bs=Math.floor(N/B);const bm=[];for(let b=0;b<B;b++){let t=0;for(let i=b*bs;i<(b+1)*bs;i++)t+=vals[i];bm.push(t/bs);}
+  const bmean=bm.reduce((a,b)=>a+b,0)/B,bse=Math.sqrt(bm.reduce((a,b)=>a+(b-bmean)**2,0)/(B-1)/B);
+  const nz=vals.filter(v=>v!==0).length;
+  kpis('sc-kpis',[["N histories",fmtInt(N),`${fmtInt(nz)} non-zero`+(ignored?` · ${ignored} non-numeric entr${ignored>1?'ies':'y'} ignored`:'')],["Mean",fmt(mean,5),""],["Std. error",fmt(se,4),"history-by-history"],["R",isFinite(R)?(R*100).toFixed(2)+'%':'∞',""],
+    ["95% CI",`${fmt(mean-1.96*se,4)} … ${fmt(mean+1.96*se,4)}`,"mean ± 1.96·SE"],["Batch SE",fmt(bse,4),`${B} batches of ${bs}`+(N-B*bs?` · last ${N-B*bs} value${N-B*bs>1?'s':''} not used`:'')]]);
+  let lo=Infinity,hi=-Infinity;for(const v of vals){if(v<lo)lo=v;if(v>hi)hi=v;}const hb=histogram(vals,lo,hi+(hi-lo||1)*1e-9,Math.min(40,Math.max(5,Math.round(Math.sqrt(N)))));
+  plot('sc-hist',{series:[{type:'bars',x:hb.x,y:hb.y,bw:hb.bw,color:'#2F8F9D'}],xlabel:'score per history',ylabel:'density',ymin:0,title:'Distribution of scores'});}
+$('sc-go').onclick=runScores;
+runners.calc=()=>{if(!$('sc-in').value.trim())$('sc-demo').click();};
+$('sc-demo').onclick=()=>{const rng=makeRng(99);const a=[];for(let i=0;i<2000;i++){a.push(rng()<0.3?(-Math.log(1-rng())*0.8).toFixed(4):'0');}$('sc-in').value=a.join(', ');runScores();};
+
+
+/* ================= GLOSSARY ================= */
+const GLOSSARY=[
+["Monte Carlo method","Foundations","A family of numerical methods that estimate a quantity by repeated random sampling. In radiation transport it means simulating many individual particle histories and averaging what they contribute to a detector.","",null],
+["History","Foundations","The complete simulated life of one source particle and all of its secondaries, from emission until every particle is absorbed, escapes or falls below a cut. Histories are independent, which is what makes the statistics valid.","","walk"],
+["Analog simulation","Foundations","A simulation that samples every event with its true physical probability and gives every particle a weight of 1. It is unbiased and simple, but can be very inefficient for rare events.","","vr"],
+["Estimator","Statistics","A rule that turns sampled histories into an estimate of a quantity, usually a sample mean. A good estimator is unbiased and has low variance.","Î = (1/N) Σ f(xᵢ)","pi"],
+["Bias","Statistics","The difference between an estimator’s expected value and the true value. Analog Monte Carlo and correctly weighted variance reduction are unbiased; cuts, kill volumes and some approximations can introduce bias.","bias = E[Î] − I",null],
+["Variance","Statistics","The spread of single-history scores around their mean. Variance reduction aims to lower it without changing the mean.","σ² = E[x²] − (E[x])²","vr"],
+["Standard error","Statistics","The standard deviation of the sample mean. It shrinks as 1/√N and is the error bar quoted for a Monte Carlo result.","s_x̄ = s / √N","pi"],
+["Relative error (R)","Statistics","The standard error divided by the estimate. It is the usual way to state Monte Carlo uncertainty, for example “dose ± 2%”.","R = s_x̄ / x̄","calc"],
+["Law of large numbers","Statistics","The theorem that the sample mean converges to the true expected value as the number of histories grows. It guarantees that Monte Carlo converges.","x̄_N → E[x] as N → ∞","pi"],
+["Central limit theorem","Statistics","For large N the sample mean is approximately normally distributed with standard deviation σ/√N. This is what justifies Gaussian confidence intervals for Monte Carlo results.","x̄_N ≈ Normal(μ, σ²/N)","pi"],
+["Confidence interval","Statistics","A range that contains the true value with a stated probability, assuming the central limit theorem applies. The 95% interval is mean ± 1.96 standard errors.","x̄ ± 1.96·s_x̄","calc"],
+["Batch method","Statistics","An uncertainty estimate obtained by splitting the histories into equal batches and using the spread of the batch means. Comparing it with the history-by-history estimate is a useful consistency check.","","calc"],
+["Figure of merit (FOM)","Efficiency","A measure of simulation efficiency that combines precision and computing time. For a well-behaved simulation it stays roughly constant as N grows, so it is the fair way to compare settings.","FOM = 1 / (R² · T)","vr"],
+["Convergence","Statistics","The approach of an estimate to its true value as N increases. In Monte Carlo the error falls as 1/√N, whatever the number of dimensions.","error ∝ 1/√N","pi"],
+["Pseudo-random number generator (PRNG)","Random numbers","A deterministic algorithm that produces a long sequence of numbers that behave statistically like independent uniform random numbers on (0, 1).","ξ ~ U(0, 1)","pi"],
+["Seed","Random numbers","The starting value of a pseudo-random generator. The same seed gives the same sequence, which makes runs reproducible; runs that will be combined need different seeds.","","pi"],
+["Probability density function (pdf)","Sampling","A function p(x) whose integral over an interval gives the probability that x falls in that interval. It integrates to 1 over its whole range.","∫ p(x) dx = 1","sampling"],
+["Cumulative distribution function (CDF)","Sampling","The probability that a random variable is less than or equal to x. It rises from 0 to 1 and is the basis of inverse-transform sampling.","F(x) = ∫_{−∞}^{x} p(t) dt","sampling"],
+["Inverse-transform sampling","Sampling","A sampling method that sets the CDF equal to a uniform random number and solves for x. It is exact and needs one random number per sample when F can be inverted.","x = F⁻¹(ξ)","sampling"],
+["Rejection sampling","Sampling","A sampling method that proposes values from a simple distribution and accepts each with probability proportional to the target density. It is used when the CDF cannot be inverted, for example for the Klein–Nishina distribution.","accept if ξ₂·M ≤ f(x)","sampling"],
+["Sampling efficiency","Sampling","In rejection sampling, the fraction of proposals that are accepted: the area under the target density divided by the area of the bounding box.","ε = ∫f dx / [M (b − a)]","sampling"],
+["Random walk","Transport","The zig-zag path of a particle through matter, made of straight flights between collisions with randomly sampled directions and distances.","","walk"],
+["Free path","Transport","The distance a particle travels between interactions. In a uniform medium it follows an exponential distribution.","s = −ln(1 − ξ) / μ","sampling"],
+["Mean free path (λ)","Transport","The average distance between interactions, equal to the reciprocal of the total linear attenuation coefficient.","λ = 1/μ","calc"],
+["Cross section (σ)","Physics data","The probability of an interaction expressed as an effective target area per atom or electron, usually in barns (1 b = 10⁻²⁴ cm²). It depends on particle type, energy and material.","",null],
+["Linear attenuation coefficient (μ)","Physics data","The probability of interaction per unit path length, in cm⁻¹. For a mixture it is the sum over interaction types and constituents. Reactor physics calls it the macroscopic cross section Σ.","μ = n·σ  (n = atoms per cm³)","calc"],
+["Mass attenuation coefficient (μ/ρ)","Physics data","The linear attenuation coefficient divided by density, in cm²/g. It is tabulated for elements, compounds and mixtures in databases such as NIST XCOM.","μ = (μ/ρ)·ρ","calc"],
+["Beer–Lambert law","Transport","The fraction of a narrow beam that crosses a thickness x without interacting. Scattered radiation is not included.","T = e^(−μx)","sampling"],
+["Narrow-beam geometry","Transport","An arrangement where any interaction removes a photon from the detected beam, so transmission follows Beer–Lambert exactly.","","sampling"],
+["Build-up factor (B)","Transport","The ratio of the total transmitted radiation (uncollided plus scattered) to the uncollided part alone. It is at least 1 in broad-beam geometry and matters in shielding design.","B = T_total / T_uncollided","walk"],
+["Half-value layer (HVL)","Transport","The thickness that reduces a narrow beam’s intensity to one half. The tenth-value layer (TVL) reduces it to one tenth.","HVL = ln 2 / μ,  TVL = ln 10 / μ","calc"],
+["Scattering albedo (c)","Transport","The probability that a collision is a scattering rather than an absorption. With c = 0 every collision absorbs the particle.","c = μ_s / μ_t","walk"],
+["Photoelectric absorption","Physics data","A photon interaction in which the photon is absorbed by an atom and a photoelectron is emitted, followed by fluorescence or Auger electrons. It dominates at low energy and high atomic number.","",null],
+["Compton scattering","Physics data","Inelastic scattering of a photon by an electron, in which the photon loses energy and changes direction. It dominates in water and tissue over much of the imaging and therapy energy range.","E′ = E / [1 + (E/mₑc²)(1 − cos θ)]","calc"],
+["Klein–Nishina formula","Physics data","The quantum-electrodynamic cross section for Compton scattering by a free electron. Scattering becomes increasingly forward-peaked as photon energy rises.","dσ/dΩ ∝ P²(P + 1/P − sin²θ)","sampling"],
+["Compton edge","Physics data","The maximum energy transferred to the electron in a single Compton scattering, at θ = 180°. It appears as a sharp edge in measured gamma spectra.","T_max = E − E/(1 + 2E/mₑc²)","calc"],
+["Rayleigh scattering","Physics data","Coherent scattering of a photon by a whole atom with no energy loss. It matters mainly at low photon energies.","",null],
+["Pair production","Physics data","Conversion of a photon into an electron–positron pair in the field of a nucleus or electron. It is possible only above 1.022 MeV (2mₑc²).","E_threshold = 2mₑc² ≈ 1.022 MeV",null],
+["Condensed history","Transport","A technique for charged particles that groups many small collisions into one simulated step, using stopping powers for energy loss and a multiple-scattering theory for deflection.","",null],
+["Production cut","Geant4 / GATE","A threshold, set as a range in Geant4, below which secondary particles are not created; their energy is deposited locally. Smaller cuts give more detail at a higher computing cost.","",null],
+["Physics list","Geant4 / GATE","The set of physics models and processes selected for a Geant4 or GATE simulation, for example G4EmStandardPhysics_option4 for precise electromagnetic physics.","",null],
+["Event","Geant4 / GATE","Geant4’s name for one history: a primary particle and everything it produces.","",null],
+["Track","Geant4 / GATE","One particle’s trajectory within an event. Each secondary particle is a new track.","",null],
+["Step","Geant4 / GATE","A single segment of a track between two points where something happens: an interaction, a boundary crossing or a step limit. Scoring is usually done step by step.","",null],
+["Actor","Geant4 / GATE","In GATE, an object attached to a volume that records information during the simulation, for example DoseActor, PhaseSpaceActor or SimulationStatisticsActor.","",null],
+["Tally (score)","Scoring","The quantity accumulated during a simulation to estimate a physical result: energy deposited, fluence, counts or particles crossing a surface.","","sampling"],
+["Fluence (Φ)","Scoring","The number of particles crossing a small sphere per unit cross-sectional area, in cm⁻². It equals the total track length per unit volume.","Φ = dN/da = Σℓ/V",null],
+["Track-length estimator","Scoring","A fluence estimator that sums the path lengths of all tracks crossing a volume, divided by that volume. Every crossing track contributes, even without an interaction.","Φ ≈ Σ wᵢℓᵢ / V",null],
+["Collision estimator","Scoring","A fluence estimator that scores at each collision in a volume, weighted by 1/μ_t. It is efficient in dense regions and poor in thin or low-density ones.","Φ ≈ Σ wᵢ / (μ_t V)",null],
+["Absorbed dose (D)","Scoring","Energy deposited per unit mass, in gray (1 Gy = 1 J/kg). GATE’s DoseActor computes it voxel by voxel.","D = E_dep / m",null],
+["Voxel","Scoring","A volume element of a 3-D grid, the 3-D equivalent of a pixel. Dose maps and CT-based phantoms are defined on voxels.","",null],
+["Phase space","Scoring","The set of variables that fully describe a particle: position, direction, energy, time, type and weight. A phase-space file stores particles crossing a plane so they can be replayed later.","",null],
+["Particle weight (w)","Variance reduction","A multiplier attached to a simulated particle that says how many real particles it represents. Variance-reduction methods change weights so that the expected score stays unbiased.","","vr"],
+["Variance reduction","Variance reduction","Techniques that lower the variance of an estimate at a given computing time, increasing the figure of merit, without changing the expected value.","","vr"],
+["Importance sampling","Variance reduction","Sampling from a biased distribution q that favours important events, with each score multiplied by the weight p/q so the mean is unchanged.","w = p(x) / q(x)","vr"],
+["Splitting","Variance reduction","Replacing a particle that enters an important region with several copies, each carrying a fraction of the original weight.","w_new = w / n","vr"],
+["Russian roulette","Variance reduction","Randomly killing particles in unimportant regions with probability 1 − p, and multiplying the weight of survivors by 1/p so that the result stays unbiased.","w_survivor = w / p","vr"],
+["Forced detection","Variance reduction","Forcing a particle to interact, or forcing its contribution toward a detector, then weighting the result by the probability of that event. It is common in SPECT simulation.","",null],
+["Verification and validation (V&V)","Good practice","Verification checks that the code solves the model correctly, for example against an analytic result. Validation checks that the model represents reality, by comparison with measurements.","","walk"],
+];
+const GL_TABS={pi:'π & convergence',sampling:'Sampling lab',walk:'Slab random walk',vr:'Variance reduction',calc:'Calculators & checks'};
+GLOSSARY.sort((a,b)=>a[0].localeCompare(b[0]));
+(function(){const cats=[...new Set(GLOSSARY.map(g=>g[1]))].sort();
+  $('gl-cat').innerHTML+=cats.map(c=>`<option>${c}</option>`).join('');
+  const letters=[...new Set(GLOSSARY.map(g=>g[0][0].toUpperCase()))];
+  $('gl-az').innerHTML=letters.map(l=>`<a data-l="${l}">${l}</a>`).join('');
+  $('gl-az').querySelectorAll('a').forEach(a=>a.onclick=()=>{const el=document.querySelector(`.gl[data-l="${a.dataset.l}"]`);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});});})();
+function esc(t){return t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+function hl(t,q){t=esc(t);if(!q)return t;const re=new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi');return t.replace(re,'<mark>$1</mark>');}
+function renderGlossary(){const q=$('gl-q').value.trim(),cat=$('gl-cat').value,ql=q.toLowerCase();
+  const items=GLOSSARY.filter(g=>(!cat||g[1]===cat)&&(!ql||(g[0]+' '+g[2]+' '+g[3]).toLowerCase().includes(ql)));
+  $('gl-count').textContent=`${items.length} of ${GLOSSARY.length} terms`;
+  let last='';
+  $('gl-list').innerHTML=items.length?items.map(g=>{const L=g[0][0].toUpperCase();const anchor=L!==last?` data-l="${L}"`:'';last=L;
+    return `<div class="gl"${anchor}><h3>${hl(g[0],q)}</h3><span class="cat">${g[1]}</span><p>${hl(g[2],q)}</p>${g[3]?`<div class="eq">${hl(g[3],q)}</div>`:''}${g[4]?`<a class="try" data-go-tab="${g[4]}">Try it → ${GL_TABS[g[4]]}</a>`:''}</div>`;}).join('')
+    :'<p class="note">No term matches. Try a shorter word.</p>';
+  $('gl-list').querySelectorAll('a.try').forEach(a=>a.onclick=()=>{showTab(a.dataset.goTab);window.scrollTo(0,0);});}
+$('gl-q').oninput=renderGlossary;$('gl-cat').onchange=renderGlossary;
+runners.glossary=renderGlossary;
+
+/* ---------- start ---------- */
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['home','pi','sampling','walk','vr','calc','glossary'].includes(h))showTab(h);});
+const start=(location.hash||'#home').slice(1);showTab(['home','pi','sampling','walk','vr','calc','glossary'].includes(start)?start:'home');
+let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{const t=document.querySelector('section.tab.active').id.slice(4);if(runners[t])runners[t]();},300);});
+</script>
+</body>
+</html>
